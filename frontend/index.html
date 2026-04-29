@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IT Support AI — Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ─── DESIGN TOKENS ─────────────────────────────────────────────────────── */
+:root {
+  --bg:        #090c10;
+  --surface:   #0f1318;
+  --panel:     #141920;
+  --border:    #1e2730;
+  --accent:    #00e5a0;
+  --accent2:   #007aff;
+  --warn:      #ff6b35;
+  --danger:    #ff3860;
+  --success:   #00e5a0;
+  --text:      #e8edf3;
+  --muted:     #5a6878;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-mono); }
+
+/* ─── LAYOUT ─────────────────────────────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; min-width: 220px; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  padding: 0; z-index: 10;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-head); font-size: 13px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--accent);
+}
+.logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+.sidebar-label {
+  font-size: 9px; letter-spacing: .15em; color: var(--muted);
+  text-transform: uppercase; padding: 16px 20px 6px;
+}
+.nav { list-style: none; padding: 0 8px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 6px; cursor: pointer;
+  font-size: 12px; letter-spacing: .04em; color: var(--muted);
+  transition: all .15s; margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--panel); color: var(--text); }
+.nav-item.active { background: rgba(0,229,160,.1); color: var(--accent); border: 1px solid rgba(0,229,160,.2); }
+.nav-icon { font-size: 14px; width: 16px; text-align: center; }
+
+.sidebar-status {
+  margin-top: auto; padding: 16px; border-top: 1px solid var(--border);
+  font-size: 10px; color: var(--muted);
+}
+.status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; }
+.dot-ok { background: var(--accent); }
+.dot-warn { background: var(--warn); }
+.dot-err { background: var(--danger); }
+
+/* MAIN */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 5;
+}
+.page-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+.page-subtitle { font-size: 10px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+.topbar-actions { display: flex; gap: 10px; }
+
+.content { padding: 28px; flex: 1; }
+
+/* ─── COMPONENTS ─────────────────────────────────────────────────────────── */
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px; border-radius: 6px; border: none; cursor: pointer;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  letter-spacing: .04em; transition: all .15s; text-transform: uppercase;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,229,160,.3); }
+.btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: transparent; color: var(--danger); border: 1px solid rgba(255,56,96,.3); }
+.btn-danger:hover { background: rgba(255,56,96,.1); }
+.btn-success { background: transparent; color: var(--success); border: 1px solid rgba(0,229,160,.3); }
+.btn-success:hover { background: rgba(0,229,160,.1); }
+
+/* Cards */
+.card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 22px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--text); }
+.card-sub { font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+/* Textarea / Input */
+textarea, input[type="text"] {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px; color: var(--text);
+  font-family: var(--font-mono); font-size: 13px; resize: vertical;
+  outline: none; transition: border-color .2s;
+}
+textarea:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+/* Tags */
+.tag {
+  display: inline-block; padding: 3px 8px; border-radius: 4px;
+  font-size: 10px; letter-spacing: .06em; font-weight: 700; text-transform: uppercase;
+}
+.tag-accent { background: rgba(0,229,160,.12); color: var(--accent); }
+.tag-blue { background: rgba(0,122,255,.12); color: var(--accent2); }
+.tag-warn { background: rgba(255,107,53,.12); color: var(--warn); }
+.tag-danger { background: rgba(255,56,96,.12); color: var(--danger); }
+.tag-muted { background: rgba(90,104,120,.15); color: var(--muted); }
+
+/* Progress bar */
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width .5s ease; }
+
+/* Source badge */
+.source-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(0,122,255,.1); border: 1px solid rgba(0,122,255,.2);
+  color: var(--accent2); padding: 3px 10px; border-radius: 100px;
+  font-size: 10px; letter-spacing: .04em;
+}
+
+/* Step list */
+.step { display: flex; gap: 14px; margin-bottom: 14px; }
+.step-num {
+  width: 26px; height: 26px; border-radius: 50%; background: rgba(0,229,160,.1);
+  border: 1px solid rgba(0,229,160,.3); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+}
+.step-body { flex: 1; }
+.step-action { font-size: 13px; color: var(--text); line-height: 1.6; }
+.step-result { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* Stat card */
+.stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+.stat-label { font-size: 10px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-family: var(--font-head); font-size: 28px; font-weight: 800; color: var(--text); }
+.stat-delta { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.stat-delta.up { color: var(--accent); }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  text-align: left; padding: 10px 14px; font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 12px 14px; border-bottom: 1px solid rgba(30,39,48,.6); vertical-align: top; }
+.data-table tr:hover td { background: rgba(255,255,255,.02); }
+
+/* Confidence meter */
+.confidence-meter { position: relative; }
+.confidence-arc { display: flex; align-items: center; gap: 10px; }
+.confidence-value { font-family: var(--font-head); font-size: 32px; font-weight: 800; }
+
+/* Loading */
+.loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.spinner {
+  width: 16px; height: 16px; border: 2px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-text { font-size: 13px; }
+
+/* Alert */
+.alert { padding: 12px 16px; border-radius: 8px; font-size: 12px; margin-bottom: 16px; }
+.alert-success { background: rgba(0,229,160,.08); border: 1px solid rgba(0,229,160,.2); color: var(--accent); }
+.alert-error { background: rgba(255,56,96,.08); border: 1px solid rgba(255,56,96,.2); color: var(--danger); }
+.alert-info { background: rgba(0,122,255,.08); border: 1px solid rgba(0,122,255,.2); color: var(--accent2); }
+
+/* Cause chip */
+.cause-chip {
+  display: inline-block; padding: 5px 12px; background: rgba(255,107,53,.08);
+  border: 1px solid rgba(255,107,53,.2); border-radius: 6px; color: var(--warn);
+  font-size: 11px; margin: 4px 4px 4px 0;
+}
+
+/* Memory bar */
+.mem-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.mem-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.mem-bar-fill { height: 100%; border-radius: 3px; }
+
+/* Latency chart */
+.latency-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.latency-label { width: 140px; color: var(--muted); flex-shrink: 0; }
+.latency-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.latency-fill { height: 100%; border-radius: 4px; background: var(--accent2); }
+.latency-val { width: 70px; text-align: right; font-size: 11px; color: var(--muted); }
+
+/* Divider */
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.8.0/Recharts.js"></script>
+<script>
+// ─── CONFIG ────────────────────────────────────────────────────────────────
+const API = 'http://localhost:8000';
+
+// ─── MOCK DATA (used when backend is not running) ──────────────────────────
+const MOCK_QUERY_RESULT = {
+  causes: [
+    "DNS resolution failure causing VPN handshake timeout",
+    "Stale UDP NAT table entry blocking port 1194",
+    "Corrupted VPN client configuration cache"
+  ],
+  steps: [
+    { step: 1, action: "Open Command Prompt as Administrator and run: ipconfig /flushdns", expected_result: "DNS Resolver Cache successfully flushed" },
+    { step: 2, action: "Navigate to VPN client settings and select 'Reset to defaults', then restart the VPN service", expected_result: "VPN service restarts cleanly" },
+    { step: 3, action: "Check firewall: ensure UDP port 1194 and TCP port 443 are allowed outbound", expected_result: "Ports appear in allowed outbound rules" },
+    { step: 4, action: "Try connecting via TCP mode if UDP mode fails (VPN client settings > Protocol > TCP)", expected_result: "VPN connects successfully via TCP" },
+    { step: 5, action: "If still failing, uninstall and reinstall the VPN client, then re-import config profile", expected_result: "Fresh install resolves configuration corruption" }
+  ],
+  summary: "VPN connection failure is most likely caused by DNS cache corruption or UDP port blocking. Flushing DNS and checking firewall rules resolves ~80% of cases.",
+  confidence: 0.87,
+  sources: ["Memento Memory", "Internal Logs (RAG)"],
+  rag_results: [
+    { id: "log-001", title: "VPN connection timeout", description: "Users unable to connect to corporate VPN; connection times out after 30 seconds.", solution: "1. Restart the VPN client. 2. Check firewall rules for UDP 1194. 3. Flush DNS.", tags: ["vpn","network"], severity: "high" }
+  ],
+  memory_results: [
+    { id: "mem-001", issue: "Cannot connect to VPN", solution: "Restart VPN client, flush DNS, check UDP 1194 firewall rule.", success_count: 12 }
+  ],
+  firecrawl_used: false,
+  firecrawl_source: "",
+  llm_latency_ms: 3420,
+  retrieval_latency_ms: 45,
+  total_latency_ms: 3465,
+  model: "llama3"
+};
+
+const MOCK_MEMORY = [
+  { id: "m1", issue: "Printer offline despite being powered on", solution: "Uncheck 'Use Printer Offline', restart Print Spooler, delete stuck jobs.", success_count: 15 },
+  { id: "m2", issue: "Cannot connect to VPN", solution: "Restart VPN client, flush DNS, check UDP 1194 firewall rule.", success_count: 12 },
+  { id: "m3", issue: "Outlook disconnected not syncing", solution: "Repair account in File > Account Settings, clear OST cache.", success_count: 8 },
+  { id: "m4", issue: "Active Directory account locked out", solution: "Use LockoutStatus.exe, find locking DC, clear cached credentials in Credential Manager.", success_count: 6 },
+  { id: "m5", issue: "BSOD IRQL_NOT_LESS_OR_EQUAL", solution: "Boot Safe Mode, run sfc /scannow, roll back drivers, check RAM.", success_count: 4 }
+];
+
+const MOCK_LOGS = [
+  { id: "log-001", title: "VPN connection timeout", description: "Users unable to connect to corporate VPN.", solution: "1. Restart VPN client. 2. Check firewall UDP 1194. 3. Flush DNS.", tags: ["vpn","network","timeout"], severity: "high" },
+  { id: "log-002", title: "Outlook not syncing emails", description: "Outlook shows 'Disconnected' in the status bar.", solution: "1. Check internet. 2. Repair account. 3. Clear Outlook cache.", tags: ["outlook","email","sync"], severity: "medium" },
+  { id: "log-003", title: "Blue screen of death BSOD", description: "Random BSOD with IRQL_NOT_LESS_OR_EQUAL.", solution: "1. Boot Safe Mode. 2. Run sfc /scannow. 3. Update drivers. 4. Check RAM.", tags: ["bsod","windows","driver"], severity: "critical" },
+  { id: "log-004", title: "Slow network file share", description: "Users report very slow access to network shared drives.", solution: "1. Check switch port. 2. Disable SMB1. 3. Enable Jumbo Frames.", tags: ["network","smb","performance"], severity: "medium" },
+  { id: "log-005", title: "Printer offline – cannot print", description: "Printer shows offline despite being powered on.", solution: "1. Uncheck Use Printer Offline. 2. Restart spooler. 3. Delete stuck jobs.", tags: ["printer","offline"], severity: "low" }
+];
+
+const MOCK_METRICS = {
+  requests_total: 142, llm_calls: 98, rag_hits: 120, memory_hits: 87, firecrawl_calls: 8,
+  avg_latency_ms: 312, avg_llm_latency_ms: 2840, avg_retrieval_latency_ms: 48,
+  recent_requests: [
+    { path: "/query", ms: 3120 }, { path: "/health", ms: 5 }, { path: "/query", ms: 2890 },
+    { path: "/memory", ms: 12 }, { path: "/query", ms: 4100 }, { path: "/logs", ms: 8 }
+  ]
+};
+
+// ─── API HELPERS ───────────────────────────────────────────────────────────
+async function apiFetch(path, opts={}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch(e) {
+    return null; // fall through to mock
+  }
+}
+
+// ─── REACT ────────────────────────────────────────────────────────────────
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ════════════════════════════════════════════════════════════════════════════
+// PAGE: QUERY
+// ════════════════════════════════════════════════════════════════════════════
+function QueryPage({ onFeedback }) {
+  const [issue, setIssue] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [feedbackSent, setFeedbackSent] = useState(null);
+
+  const samples = [
+    "VPN connection times out after 30 seconds",
+    "Outlook shows Disconnected and won't sync emails",
+    "BSOD IRQL_NOT_LESS_OR_EQUAL on Windows 10",
+    "Printer shows offline even though it's powered on"
+  ];
+
+  async function handleQuery() {
+    if (!issue.trim()) return;
+    setLoading(true); setResult(null); setError(null); setFeedbackSent(null);
+    const data = await apiFetch('/query', {
+      method: 'POST',
+      body: JSON.stringify({ issue, use_firecrawl: true, top_k: 5 })
+    });
+    setLoading(false);
+    if (data) setResult(data);
+    else setResult(MOCK_QUERY_RESULT); // demo fallback
+  }
+
+  async function handleFeedback(success) {
+    if (!result) return;
+    const stepText = result.steps.map(s => `${s.step}. ${s.action}`).join('\n');
+    await apiFetch('/feedback', {
+      method: 'POST',
+      body: JSON.stringify({ issue, solution: stepText, success })
+    });
+    setFeedbackSent(success);
+    if (success && onFeedback) onFeedback();
+  }
+
+  const confColor = (c) => c >= .75 ? '#00e5a0' : c >= .5 ? '#ffc35a' : '#ff6b35';
+
+  return (
+    React.createElement('div', null,
+      // Header
+      React.createElement('div', { className: 'card', style: { marginBottom: 20 } },
+        React.createElement('div', { className: 'card-header' },
+          React.createElement('div', null,
+            React.createElement('div', { className: 'card-title' }, '🔍 Submit an Issue'),
+            React.createElement('div', { className: 'card-sub' }, 'RAG + Memory + LLM Pipeline')
+          )
+        ),
+        React.createElement('textarea', {
+          rows: 4,
+          placeholder: 'Describe the IT issue in detail…',
+          value: issue,
+          onChange: e => setIssue(e.target.value),
+          style: { marginBottom: 12 }
+        }),
+        React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 } },
+          ...samples.map(s =>
+            React.createElement('button', {
+              key: s,
+              className: 'btn btn-ghost',
+              style: { fontSize: 10, padding: '5px 10px' },
+              onClick: () => setIssue(s)
+            }, s.substring(0, 35) + '…')
+          )
+        ),
+        React.createElement('button', {
+          className: 'btn btn-primary',
+          onClick: handleQuery,
+          disabled: loading || !issue.trim()
+        }, loading ? '⟳  Analysing…' : '▶  Run Diagnosis')
+      ),
+
+      loading && React.createElement('div', { className: 'card', style: { marginBottom: 20 } },
+        React.createElement('div', { className: 'loading' },
+          React.createElement('div', { className: 'spinner' }),
+          'Retrieving logs → checking memory → calling LLM…'
+        )
+      ),
+
+      result && React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+        // Confidence + summary
+        React.createElement('div', { className: 'grid-2' },
+          React.createElement('div', { className: 'card' },
+            React.createElement('div', { className: 'card-sub', style: { marginBottom: 8 } }, 'Confidence Score'),
+            React.createElement('div', { className: 'confidence-arc' },
+              React.createElement('div', {
+                className: 'confidence-value',
+                style: { color: confColor(result.confidence) }
+              }, Math.round(result.confidence * 100) + '%'),
+              React.createElement('div', { style: { flex: 1 } },
+                React.createElement('div', { className: 'progress-bar', style: { height: 8, marginBottom: 8 } },
+                  React.createElement('div', {
+                    className: 'progress-fill',
+                    style: { width: (result.confidence*100) + '%', background: confColor(result.confidence) }
+                  })
+                ),
+                React.createElement('div', { style: { fontSize: 11, color: 'var(--muted)' } },
+                  'Model: ', React.createElement('span', { style: { color: 'var(--accent)' } }, result.model)
+                ),
+                React.createElement('div', { style: { fontSize: 11, color: 'var(--muted)', marginTop: 3 } },
+                  'LLM: ', result.llm_latency_ms, 'ms  •  Retrieval: ', result.retrieval_latency_ms, 'ms'
+                )
+              )
+            )
+          ),
+          React.createElement('div', { className: 'card' },
+            React.createElement('div', { className: 'card-sub', style: { marginBottom: 8 } }, 'Summary'),
+            React.createElement('div', { style: { fontSize: 13, lineHeight: 1.7, marginBottom: 12 } }, result.summary),
+            React.createElement('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+              ...result.sources.map(s =>
+                React.createElement('span', { key: s, className: 'source-pill' }, '◈ ', s)
+              )
+            )
+          )
+        ),
+
+        // Likely causes
+        result.causes && result.causes.length > 0 && React.createElement('div', { className: 'card' },
+          React.createElement('div', { className: 'card-header' },
+            React.createElement('div', { className: 'card-title' }, '⚠ Likely Causes')
+          ),
+          React.createElement('div', null,
+            ...result.causes.map((c, i) =>
+              React.createElement('span', { key: i, className: 'cause-chip' }, c)
+            )
+          )
+        ),
+
+        // Steps
+        React.createElement('div', { className: 'card' },
+          React.createElement('div', { className: 'card-header' },
+            React.createElement('div', { className: 'card-title' }, '🛠 Troubleshooting Steps'),
+            React.createElement('span', { className: 'tag tag-accent' }, result.steps.length + ' steps')
+          ),
+          React.createElement('div', null,
+            ...result.steps.map((s, i) =>
+              React.createElement('div', { key: i, className: 'step' },
+                React.createElement('div', { className: 'step-num' }, s.step || i+1),
+                React.createElement('div', { className: 'step-body' },
+                  React.createElement('div', { className: 'step-action' }, s.action),
+                  s.expected_result && React.createElement('div', { className: 'step-result' }, '→ ', s.expected_result)
+                )
+              )
+            )
+          )
+        ),
+
+        // Retrieved context details
+        (result.rag_results?.length > 0 || result.memory_results?.length > 0) &&
+          React.createElement('div', { className: 'grid-2' },
+            result.memory_results?.length > 0 && React.createElement('div', { className: 'card' },
+              React.createElement('div', { className: 'card-header' },
+                React.createElement('div', { className: 'card-title' }, '🧠 Memory Matches'),
+                React.createElement('span', { className: 'tag tag-accent' }, result.memory_results.length)
+              ),
+              ...result.memory_results.map((m, i) =>
+                React.createElement('div', { key: i, style: { marginBottom: 12, paddingBottom: 12, borderBottom: i < result.memory_results.length-1 ? '1px solid var(--border)' : 'none' } },
+                  React.createElement('div', { style: { fontSize: 11, color: 'var(--muted)', marginBottom: 4 } }, m.issue),
+                  React.createElement('div', { style: { fontSize: 12 } }, m.solution),
+                  React.createElement('div', { style: { fontSize: 10, color: 'var(--accent)', marginTop: 4 } }, '✓ ', m.success_count, ' successful fixes')
+                )
+              )
+            ),
+            result.rag_results?.length > 0 && React.createElement('div', { className: 'card' },
+              React.createElement('div', { className: 'card-header' },
+                React.createElement('div', { className: 'card-title' }, '📚 Log Matches'),
+                React.createElement('span', { className: 'tag tag-blue' }, result.rag_results.length)
+              ),
+              ...result.rag_results.map((r, i) =>
+                React.createElement('div', { key: i, style: { marginBottom: 12 } },
+                  React.createElement('div', { style: { fontSize: 12, fontWeight: 700, marginBottom: 4 } }, r.title),
+                  React.createElement('div', { style: { fontSize: 11, color: 'var(--muted)' } }, r.description?.substring(0,100)),
+                  React.createElement('div', { style: { marginTop: 4 } },
+                    severityTag(r.severity)
+                  )
+                )
+              )
+            )
+          ),
+
+        // Feedback
+        feedbackSent === null ? React.createElement('div', { className: 'card' },
+          React.createElement('div', { className: 'card-title', style: { marginBottom: 12 } }, 'Did this solve your issue?'),
+          React.createElement('div', { style: { display: 'flex', gap: 10 } },
+            React.createElement('button', { className: 'btn btn-success', onClick: () => handleFeedback(true) }, '✅  Fixed It'),
+            React.createElement('button', { className: 'btn btn-danger', onClick: () => handleFeedback(false) }, '❌  Not Fixed')
+          )
+        ) : React.createElement('div', {
+          className: feedbackSent ? 'alert alert-success' : 'alert alert-info'
+        }, feedbackSent ? '✓ Stored in memory. Future responses will improve.' : '→ Feedback noted. We\'ll use it to improve.')
+      )
+    )
+  );
+}
+
+function severityTag(sev) {
+  const map = { critical: 'tag-danger', high: 'tag-warn', medium: 'tag-blue', low: 'tag-muted' };
+  return React.createElement('span', { className: 'tag ' + (map[sev] || 'tag-muted') }, sev || 'unknown');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PAGE: MEMORY DASHBOARD
+// ════════════════════════════════════════════════════════════════════════════
+function MemoryPage() {
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [deleteId, setDeleteId] = useState(null);
+  const [form, setForm] = useState({ issue: '', solution: '' });
+  const [adding, setAdding] = useState(false);
+
+  useEffect(() => { loadMemory(); }, []);
+
+  async function loadMemory() {
+    setLoading(true);
+    const data = await apiFetch('/memory');
+    setEntries(data?.entries || MOCK_MEMORY);
+    setLoading(false);
+  }
+
+  async function handleDelete(id) {
+    await apiFetch(`/memory/${id}`, { method: 'DELETE' });
+    setEntries(e => e.filter(x => x.id !== id));
+    setDeleteId(null);
+  }
+
+  async function handleAdd() {
+    if (!form.issue || !form.solution) return;
+    setAdding(true);
+    const data = await apiFetch('/memory', {
+      method: 'POST',
+      body: JSON.stringify(form)
+    });
+    if (data?.entry) setEntries(e => [data.entry, ...e]);
+    setForm({ issue: '', solution: '' }); setAdding(false);
+  }
+
+  const maxCount = Math.max(...entries.map(e => e.success_count || 1), 1);
+
+  return React.createElement('div', null,
+    // Stats
+    React.createElement('div', { className: 'grid-3', style: { marginBottom: 20 } },
+      React.createElement('div', { className: 'stat-card' },
+        React.createElement('div', { className: 'stat-label' }, 'Total Fixes Stored'),
+        React.createElement('div', { className: 'stat-value' }, entries.length),
+        React.createElement('div', { className: 'stat-delta up' }, '↑ Learning continuously')
+      ),
+      React.createElement('div', { className: 'stat-card' },
+        React.createElement('div', { className: 'stat-label' }, 'Most Successful Fix'),
+        React.createElement('div', { className: 'stat-value' }, entries[0]?.success_count || 0, React.createElement('span', { style: { fontSize: 14, color: 'var(--muted)', marginLeft: 6 } }, 'times')),
+        React.createElement('div', { className: 'stat-delta' }, entries[0]?.issue?.substring(0, 40) + '…')
+      ),
+      React.createElement('div', { className: 'stat-card' },
+        React.createElement('div', { className: 'stat-label' }, 'Total Success Count'),
+        React.createElement('div', { className: 'stat-value' }, entries.reduce((a, e) => a + (e.success_count || 0), 0)),
+        React.createElement('div', { className: 'stat-delta up' }, '↑ from user feedback')
+      )
+    ),
+
+    // Add form
+    React.createElement('div', { className: 'card', style: { marginBottom: 20 } },
+      React.createElement('div', { className: 'card-header' },
+        React.createElement('div', { className: 'card-title' }, '+ Add Memory Entry')
+      ),
+      React.createElement('div', { className: 'grid-2', style: { marginBottom: 10 } },
+        React.createElement('input', {
+          type: 'text', placeholder: 'Issue description…',
+          value: form.issue,
+          onChange: e => setForm(f => ({ ...f, issue: e.target.value }))
+        }),
+        React.createElement('input', {
+          type: 'text', placeholder: 'Solution…',
+          value: form.solution,
+          onChange: e => setForm(f => ({ ...f, solution: e.target.value }))
+        })
+      ),
+      React.createElement('button', { className: 'btn btn-primary', onClick: handleAdd, disabled: adding },
+        adding ? '…Saving' : '+ Add to Memory')
+    ),
+
+    // List
+    React.createElement('div', { className: 'card' },
+      React.createElement('div', { className: 'card-header' },
+        React.createElement('div', { className: 'card-title' }, '🧠 Memento Store — Ranked by Success'),
+        React.createElement('span', { className: 'tag tag-accent' }, entries.length + ' entries')
+      ),
+      loading ? React.createElement('div', { className: 'loading' },
+        React.createElement('div', { className: 'spinner' }), 'Loading…'
+      ) : entries.length === 0 ? React.createElement('div', { className: 'empty' },
+        React.createElement('div', { className: 'empty-icon' }, '🧠'),
+        React.createElement('div', { className: 'empty-text' }, 'No memory entries yet. Submit issues and mark them fixed to build memory.')
+      ) :
+      React.createElement('div', null,
+        ...entries.map((e, i) =>
+          React.createElement('div', { key: e.id, style: { marginBottom: 16 } },
+            React.createElement('div', { className: 'mem-bar' },
+              React.createElement('div', { style: { width: 24, fontSize: 10, color: 'var(--muted)', textAlign: 'right', flexShrink: 0 } }, '#' + (i+1)),
+              React.createElement('div', { className: 'mem-bar-track' },
+                React.createElement('div', {
+                  className: 'mem-bar-fill',
+                  style: {
+                    width: ((e.success_count / maxCount) * 100) + '%',
+                    background: `hsl(${150 - i * 15}, 70%, 50%)`
+                  }
+                })
+              ),
+              React.createElement('div', { style: { fontSize: 10, color: 'var(--accent)', width: 60, textAlign: 'right', flexShrink: 0 } },
+                '✓ ', e.success_count)
+            ),
+            React.createElement('div', { style: { paddingLeft: 36 } },
+              React.createElement('div', { style: { fontSize: 12, fontWeight: 700, marginBottom: 2 } }, e.issue),
+              React.createElement('div', { style: { fontSize: 11, color: 'var(--muted)', marginBottom: 6 } }, e.solution),
+              React.createElement('button', {
+                className: 'btn btn-danger',
+                style: { fontSize: 10, padding: '3px 8px' },
+                onClick: () => handleDelete(e.id)
+              }, deleteId === e.id ? 'Confirm?' : '✕ Delete')
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PAGE: ADMIN LOGS
+// ════════════════════════════════════════════════════════════════════════════
+function LogsPage() {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [expanded, setExpanded] = useState(null);
+
+  useEffect(() => { loadLogs(); }, []);
+
+  async function loadLogs(q) {
+    setLoading(true);
+    const url = q ? `/logs?search=${encodeURIComponent(q)}&limit=20` : '/logs?limit=50';
+    const data = await apiFetch(url);
+    setLogs(data?.entries || MOCK_LOGS);
+    setLoading(false);
+  }
+
+  async function handleSearch() {
+    setSearching(true);
+    await loadLogs(search);
+    setSearching(false);
+  }
+
+  return React.createElement('div', null,
+    React.createElement('div', { className: 'card', style: { marginBottom: 20 } },
+      React.createElement('div', { style: { display: 'flex', gap: 10 } },
+        React.createElement('input', {
+          type: 'text', placeholder: 'Search logs by similarity…',
+          value: search,
+          onChange: e => setSearch(e.target.value),
+          onKeyDown: e => e.key === 'Enter' && handleSearch()
+        }),
+        React.createElement('button', { className: 'btn btn-primary', onClick: handleSearch, disabled: searching },
+          searching ? '…' : '⌕  Search')
+      )
+    ),
+
+    React.createElement('div', { className: 'card' },
+      React.createElement('div', { className: 'card-header' },
+        React.createElement('div', { className: 'card-title' }, '📋 Internal Knowledge Base'),
+        React.createElement('span', { className: 'tag tag-blue' }, logs.length + ' entries')
+      ),
+      loading ? React.createElement('div', { className: 'loading' },
+        React.createElement('div', { className: 'spinner' }), 'Loading logs…'
+      ) :
+      React.createElement('table', { className: 'data-table' },
+        React.createElement('thead', null,
+          React.createElement('tr', null,
+            React.createElement('th', null, 'ID'),
+            React.createElement('th', null, 'Title'),
+            React.createElement('th', null, 'Severity'),
+            React.createElement('th', null, 'Tags'),
+            React.createElement('th', null, '')
+          )
+        ),
+        React.createElement('tbody', null,
+          ...logs.map(log =>
+            React.createElement(React.Fragment, { key: log.id },
+              React.createElement('tr', { style: { cursor: 'pointer' }, onClick: () => setExpanded(expanded === log.id ? null : log.id) },
+                React.createElement('td', { style: { color: 'var(--muted)', fontSize: 10 } }, log.id),
+                React.createElement('td', { style: { fontWeight: 700 } }, log.title),
+                React.createElement('td', null, severityTag(log.severity)),
+                React.createElement('td', null,
+                  React.createElement('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap' } },
+                    ...(log.tags || []).map(t =>
+                      React.createElement('span', { key: t, className: 'tag tag-muted' }, t)
+                    )
+                  )
+                ),
+                React.createElement('td', { style: { color: 'var(--muted)', fontSize: 12 } }, expanded === log.id ? '▲' : '▼')
+              ),
+              expanded === log.id && React.createElement('tr', null,
+                React.createElement('td', { colSpan: 5, style: { background: 'rgba(0,229,160,.03)', padding: '14px 20px' } },
+                  React.createElement('div', { style: { marginBottom: 8 } },
+                    React.createElement('span', { style: { fontSize: 10, color: 'var(--muted)', letterSpacing: '.08em', textTransform: 'uppercase' } }, 'Description'),
+                    React.createElement('p', { style: { fontSize: 12, marginTop: 4 } }, log.description)
+                  ),
+                  React.createElement('div', null,
+                    React.createElement('span', { style: { fontSize: 10, color: 'var(--muted)', letterSpacing: '.08em', textTransform: 'uppercase' } }, 'Solution'),
+                    React.createElement('p', { style: { fontSize: 12, marginTop: 4, color: 'var(--accent)' } }, log.solution)
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PAGE: MONITORING
+// ════════════════════════════════════════════════════════════════════════════
+function MonitoringPage() {
+  const [metrics, setMetrics] = useState(MOCK_METRICS);
+  const [health, setHealth] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { loadAll(); }, []);
+
+  async function loadAll() {
+    setLoading(true);
+    const [m, h] = await Promise.all([apiFetch('/metrics'), apiFetch('/health')]);
+    if (m) setMetrics(m);
+    if (h) setHealth(h);
+    setLoading(false);
+  }
+
+  const maxMs = Math.max(...(metrics.recent_requests || []).map(r => r.ms), 1);
+
+  return React.createElement('div', null,
+    // Health
+    health && React.createElement('div', { className: 'card', style: { marginBottom: 20 } },
+      React.createElement('div', { className: 'card-header' },
+        React.createElement('div', { className: 'card-title' }, 'System Health'),
+        React.createElement('span', { className: health.status === 'healthy' ? 'tag tag-accent' : 'tag tag-warn' },
+          health.status)
+      ),
+      React.createElement('div', { className: 'grid-3' },
+        ...Object.entries(health.components || {}).map(([name, c]) =>
+          React.createElement('div', { key: name, style: { display: 'flex', alignItems: 'center', gap: 10 } },
+            React.createElement('span', { className: 'status-dot ' + (c.status === 'ok' ? 'dot-ok' : c.status === 'degraded' ? 'dot-warn' : 'dot-err') }),
+            React.createElement('div', null,
+              React.createElement('div', { style: { fontSize: 12, fontWeight: 700 } }, name),
+              React.createElement('div', { style: { fontSize: 10, color: 'var(--muted)' } }, c.detail)
+            )
+          )
+        )
+      )
+    ),
+
+    // Stats grid
+    React.createElement('div', { className: 'grid-4', style: { marginBottom: 20 } },
+      [
+        ['Total Requests', metrics.requests_total, 'req'],
+        ['LLM Calls', metrics.llm_calls, 'calls'],
+        ['RAG Hits', metrics.rag_hits, 'hits'],
+        ['Memory Hits', metrics.memory_hits, 'hits']
+      ].map(([label, val, unit]) =>
+        React.createElement('div', { key: label, className: 'stat-card' },
+          React.createElement('div', { className: 'stat-label' }, label),
+          React.createElement('div', { className: 'stat-value' }, val),
+          React.createElement('div', { className: 'stat-delta' }, unit)
+        )
+      )
+    ),
+
+    React.createElement('div', { className: 'grid-2' },
+      // Latency breakdown
+      React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-header' },
+          React.createElement('div', { className: 'card-title' }, '⏱ Average Latencies')
+        ),
+        [
+          ['API (avg)', metrics.avg_latency_ms, 2000],
+          ['LLM (Ollama)', metrics.avg_llm_latency_ms, 10000],
+          ['Retrieval (RAG)', metrics.avg_retrieval_latency_ms, 500],
+          ['Firecrawl calls', metrics.firecrawl_calls * 800, 5000]
+        ].map(([label, val, max]) =>
+          React.createElement('div', { key: label, className: 'latency-row' },
+            React.createElement('div', { className: 'latency-label' }, label),
+            React.createElement('div', { className: 'latency-bar' },
+              React.createElement('div', {
+                className: 'latency-fill',
+                style: { width: Math.min(100, (val / max) * 100) + '%' }
+              })
+            ),
+            React.createElement('div', { className: 'latency-val' }, val + 'ms')
+          )
+        )
+      ),
+
+      // Recent requests
+      React.createElement('div', { className: 'card' },
+        React.createElement('div', { className: 'card-header' },
+          React.createElement('div', { className: 'card-title' }, '📡 Recent Requests')
+        ),
+        React.createElement('div', null,
+          ...(metrics.recent_requests || []).slice(-10).reverse().map((r, i) =>
+            React.createElement('div', { key: i, className: 'latency-row' },
+              React.createElement('div', { className: 'latency-label', style: { color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 11 } }, r.path),
+              React.createElement('div', { className: 'latency-bar' },
+                React.createElement('div', {
+                  className: 'latency-fill',
+                  style: { width: ((r.ms / maxMs) * 100) + '%', background: r.ms > 3000 ? 'var(--warn)' : 'var(--accent2)' }
+                })
+              ),
+              React.createElement('div', { className: 'latency-val' }, r.ms + 'ms')
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// SIDEBAR + SHELL
+// ════════════════════════════════════════════════════════════════════════════
+const PAGES = [
+  { id: 'query',      label: 'Query',         icon: '⌕',  title: 'Diagnose Issue',    sub: 'AI-Powered Troubleshooting' },
+  { id: 'memory',     label: 'Memory',        icon: '🧠', title: 'Memento Memory',    sub: 'Stored Successful Fixes' },
+  { id: 'logs',       label: 'Logs',          icon: '📋', title: 'Knowledge Base',    sub: 'Internal Log Viewer' },
+  { id: 'monitoring', label: 'Monitoring',    icon: '📡', title: 'System Monitoring', sub: 'Latency & Performance' },
+];
+
+function App() {
+  const [page, setPage] = useState('query');
+  const [memRefresh, setMemRefresh] = useState(0);
+  const [sysStatus, setSysStatus] = useState('checking');
+
+  useEffect(() => {
+    apiFetch('/health').then(d => {
+      setSysStatus(d?.status === 'healthy' ? 'ok' : d ? 'degraded' : 'offline');
+    });
+  }, []);
+
+  const current = PAGES.find(p => p.id === page);
+
+  function renderPage() {
+    switch(page) {
+      case 'query':      return React.createElement(QueryPage, { key: memRefresh, onFeedback: () => setMemRefresh(r => r+1) });
+      case 'memory':     return React.createElement(MemoryPage, { key: memRefresh });
+      case 'logs':       return React.createElement(LogsPage);
+      case 'monitoring': return React.createElement(MonitoringPage);
+      default: return null;
+    }
+  }
+
+  return React.createElement('div', { className: 'app' },
+    // SIDEBAR
+    React.createElement('aside', { className: 'sidebar' },
+      React.createElement('div', { className: 'sidebar-logo' },
+        React.createElement('div', { className: 'logo-badge' },
+          React.createElement('span', { className: 'logo-dot' }),
+          'IT Support AI'
+        )
+      ),
+      React.createElement('div', { className: 'sidebar-label' }, 'Navigation'),
+      React.createElement('ul', { className: 'nav' },
+        ...PAGES.map(p =>
+          React.createElement('li', {
+            key: p.id,
+            className: 'nav-item' + (page === p.id ? ' active' : ''),
+            onClick: () => setPage(p.id)
+          },
+            React.createElement('span', { className: 'nav-icon' }, p.icon),
+            p.label
+          )
+        )
+      ),
+      React.createElement('div', { className: 'sidebar-status' },
+        React.createElement('div', null,
+          React.createElement('span', {
+            className: 'status-dot ' + (sysStatus === 'ok' ? 'dot-ok' : sysStatus === 'degraded' ? 'dot-warn' : 'dot-err')
+          }),
+          'Backend: ', sysStatus
+        ),
+        React.createElement('div', { style: { marginTop: 6, color: 'rgba(90,104,120,.6)', fontSize: 9 } }, 'localhost:8000')
+      )
+    ),
+
+    // MAIN
+    React.createElement('main', { className: 'main' },
+      React.createElement('div', { className: 'topbar' },
+        React.createElement('div', null,
+          React.createElement('div', { className: 'page-title' }, current?.title),
+          React.createElement('div', { className: 'page-subtitle' }, current?.sub)
+        ),
+        React.createElement('div', { className: 'topbar-actions' },
+          React.createElement('button', { className: 'btn btn-ghost', style: { fontSize: 10 },
+            onClick: () => window.open(API + '/docs', '_blank') }, '⎘ API Docs'),
+          React.createElement('button', { className: 'btn btn-ghost', style: { fontSize: 10 },
+            onClick: () => setPage('monitoring') }, '📡 Monitor')
+        )
+      ),
+      React.createElement('div', { className: 'content' },
+        renderPage()
+      )
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>

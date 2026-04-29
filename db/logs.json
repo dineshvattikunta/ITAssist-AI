@@ -1,0 +1,128 @@
+[
+  {
+    "id": "log-001",
+    "title": "VPN connection timeout",
+    "description": "Users unable to connect to corporate VPN; connection times out after 30 seconds.",
+    "solution": "1. Restart the VPN client. 2. Check firewall rules for UDP 1194. 3. Flush DNS with ipconfig /flushdns. 4. Reinstall VPN client if persistent.",
+    "tags": [
+      "vpn",
+      "network",
+      "timeout"
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "log-002",
+    "title": "Outlook not syncing emails",
+    "description": "Outlook shows 'Disconnected' in the status bar; new emails not arriving.",
+    "solution": "1. Check internet connectivity. 2. Go to File > Account Settings > Repair. 3. Clear Outlook cache (%localappdata%/Microsoft/Outlook). 4. Re-add the Exchange account.",
+    "tags": [
+      "outlook",
+      "email",
+      "sync"
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "log-003",
+    "title": "Blue screen of death (BSOD) on Windows 10",
+    "description": "Random BSOD with error IRQL_NOT_LESS_OR_EQUAL.",
+    "solution": "1. Boot into Safe Mode. 2. Run sfc /scannow. 3. Update or roll back recently changed drivers. 4. Check RAM with Windows Memory Diagnostic. 5. Review Event Viewer for critical errors.",
+    "tags": [
+      "bsod",
+      "windows",
+      "driver",
+      "crash"
+    ],
+    "severity": "critical"
+  },
+  {
+    "id": "log-004",
+    "title": "Slow network file share access",
+    "description": "Users report very slow access to network shared drives; copy speeds below 1 MB/s.",
+    "solution": "1. Check switch port utilization on the file server port. 2. Disable SMB1 if enabled. 3. Enable Jumbo Frames on NICs. 4. Verify DNS is not resolving via slow path. 5. Defragment file server volumes.",
+    "tags": [
+      "network",
+      "smb",
+      "file-share",
+      "performance"
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "log-005",
+    "title": "Printer offline \u2013 cannot print",
+    "description": "Printer shows offline in Windows although it is powered on and network-connected.",
+    "solution": "1. Right-click printer > See what's printing > Printer menu > uncheck Use Printer Offline. 2. Restart Print Spooler service. 3. Delete stuck jobs in the spool folder. 4. Reinstall printer driver.",
+    "tags": [
+      "printer",
+      "offline",
+      "spooler"
+    ],
+    "severity": "low"
+  },
+  {
+    "id": "log-006",
+    "title": "Active Directory account locked out repeatedly",
+    "description": "User account gets locked out multiple times per day despite correct password.",
+    "solution": "1. Use Microsoft LockoutStatus.exe to identify the locking DC. 2. Check Event ID 4625 on that DC. 3. Look for cached credentials on mapped drives, scheduled tasks, or mobile devices. 4. Clear all cached credentials via Credential Manager.",
+    "tags": [
+      "active-directory",
+      "lockout",
+      "security"
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "log-007",
+    "title": "SSL certificate error in browser",
+    "description": "Users see ERR_CERT_AUTHORITY_INVALID or NET::ERR_CERT_DATE_INVALID on internal sites.",
+    "solution": "1. Verify certificate expiry date. 2. Renew via internal CA if expired. 3. Ensure the root CA certificate is deployed via GPO to all machines. 4. Check system clock is synchronized via NTP.",
+    "tags": [
+      "ssl",
+      "certificate",
+      "browser",
+      "pki"
+    ],
+    "severity": "high"
+  },
+  {
+    "id": "log-008",
+    "title": "Application crashes on launch \u2013 missing DLL",
+    "description": "Application fails with 'VCRUNTIME140.dll not found' or similar error.",
+    "solution": "1. Install the appropriate Visual C++ Redistributable from Microsoft. 2. Run SFC /scannow to repair corrupted system files. 3. Re-install the application. 4. Deploy the correct DLL version via SCCM/Intune if enterprise-wide.",
+    "tags": [
+      "application",
+      "dll",
+      "crash",
+      "runtime"
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "log-009",
+    "title": "High CPU usage by Windows Search (SearchIndexer.exe)",
+    "description": "SearchIndexer.exe consumes 90%+ CPU intermittently causing system sluggishness.",
+    "solution": "1. Wait for indexing to complete (first run). 2. Reduce indexed locations in Control Panel > Indexing Options. 3. Rebuild the index. 4. Disable Search service if not needed. 5. Check for Windows Update KB issues.",
+    "tags": [
+      "performance",
+      "cpu",
+      "search",
+      "windows"
+    ],
+    "severity": "medium"
+  },
+  {
+    "id": "log-010",
+    "title": "Two-factor authentication app not generating codes",
+    "description": "TOTP codes from Google Authenticator / Microsoft Authenticator are invalid.",
+    "solution": "1. Sync device time via Settings > Date & Time > Sync Now. 2. If using Google Authenticator, use Time Correction for Codes in settings. 3. Re-enroll MFA if time sync does not resolve. 4. Escalate to Identity team for account unlock.",
+    "tags": [
+      "mfa",
+      "totp",
+      "authentication",
+      "2fa"
+    ],
+    "severity": "high"
+  }
+]
